@@ -293,3 +293,14 @@ tools/crypto_bench$(EXESUF): ELIBS += $(if $(VERSUS),$(subst +, -l,+$(VERSUS)),)
 tools/crypto_bench.o: CFLAGS += -DUSE_EXT_LIBS=0$(if $(VERSUS),$(subst +,+USE_,+$(VERSUS)),)
 
 $(SUBDIR)tests/lzo$(EXESUF): ELIBS = -llzo2
+
+# OHOS mini (LiteOS-M) only: keep the full object list for standard builds.
+ifdef OHOS_LITE
+OBJS := $(filter-out audio_fifo.o blowfish.o cast5.o camellia.o des.o \
+        detection_bbox.o display.o downmix_info.o executor.o float_dsp.o \
+        fixed_dsp.o hash.o hdr_dynamic_metadata.o hdr_dynamic_vivid_metadata.o \
+        hmac.o iamf.o integer.o lfg.o lls.o lzo.o murmur3.o pixelutils.o \
+        rc4.o ripemd.o sha512.o slicethread.o threadmessage.o twofish.o \
+        xga_font_data.o xtea.o tea.o tx.o tx_float.o tx_double.o tx_int32.o \
+        uuid.o video_enc_params.o video_hint.o film_grain_params.o,$(OBJS))
+endif

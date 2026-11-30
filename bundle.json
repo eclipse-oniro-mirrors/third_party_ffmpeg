@@ -28,7 +28,10 @@
             "ffmpeg_enable_codec_dts",
             "ffmpeg_enable_codec_truehd"
         ],
-        "adapted_system_type": [ "standard" ],
+        "adapted_system_type": [
+            "standard",
+            "mini"
+        ],
         "rom": "",
         "ram": "",
         "deps": {

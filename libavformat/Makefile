@@ -775,3 +775,10 @@ TOOLS     = aviocat                                                     \
             seek_print                                                  \
             sidxindex                                                   \
             venc_data_dump
+
+# OHOS mini (LiteOS-M) only: keep the full object list for standard builds.
+ifdef OHOS_LITE
+OBJS := $(filter-out dump.o dv.o mux.o mux_utils.o sdp.o version.o \
+        iamf_reader.o iamf_parse.o iamf.o iamf_writer.o dvenc.o iamfdec.o \
+        iamfenc.o,$(OBJS))
+endif

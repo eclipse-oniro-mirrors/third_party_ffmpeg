@@ -1,0 +1,246 @@
+# Copyright (c) 2026 Huawei Device Co., Ltd.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Source lists for the liteos_m (mini system) build of ffmpeg.
+# The configure outputs are stored under third_party/ffmpeg/config and
+# installed into the source tree by third_party/ffmpeg/install.py:
+#   1. untar_file   - extract ffmpeg-7.1.1.tar.gz when present
+#   2. copy_config  - copy config/ headers into the source tree
+#   3. do_patch     - apply 0001-liteos-adapting.patch
+# The lite build enables the libavutil, libavcodec and libavformat source
+# subsets listed below; the matching configure result is generated at build
+# time by third_party/ffmpeg/ohos_config.sh.
+
+ffmpeg_avutil_sources = [
+  "//third_party/ffmpeg/libavutil/adler32.c",
+  "//third_party/ffmpeg/libavutil/aes.c",
+  "//third_party/ffmpeg/libavutil/aes_ctr.c",
+  "//third_party/ffmpeg/libavutil/ambient_viewing_environment.c",
+  "//third_party/ffmpeg/libavutil/avsscanf.c",
+  "//third_party/ffmpeg/libavutil/avstring.c",
+  "//third_party/ffmpeg/libavutil/base64.c",
+  "//third_party/ffmpeg/libavutil/bprint.c",
+  "//third_party/ffmpeg/libavutil/buffer.c",
+  "//third_party/ffmpeg/libavutil/channel_layout.c",
+  "//third_party/ffmpeg/libavutil/cpu.c",
+  "//third_party/ffmpeg/libavutil/crc.c",
+  "//third_party/ffmpeg/libavutil/csp.c",
+  "//third_party/ffmpeg/libavutil/dict.c",
+  "//third_party/ffmpeg/libavutil/dovi_meta.c",
+  "//third_party/ffmpeg/libavutil/encryption_info.c",
+  "//third_party/ffmpeg/libavutil/error.c",
+  "//third_party/ffmpeg/libavutil/eval.c",
+  "//third_party/ffmpeg/libavutil/fifo.c",
+  "//third_party/ffmpeg/libavutil/file.c",
+  "//third_party/ffmpeg/libavutil/file_open.c",
+  "//third_party/ffmpeg/libavutil/frame.c",
+  "//third_party/ffmpeg/libavutil/hwcontext.c",
+  "//third_party/ffmpeg/libavutil/hwcontext_stub.c",
+  "//third_party/ffmpeg/libavutil/iamf.c",
+  "//third_party/ffmpeg/libavutil/imgutils.c",
+  "//third_party/ffmpeg/libavutil/intmath.c",
+  "//third_party/ffmpeg/libavutil/log2_tab.c",
+  "//third_party/ffmpeg/libavutil/log.c",
+  "//third_party/ffmpeg/libavutil/mastering_display_metadata.c",
+  "//third_party/ffmpeg/libavutil/mathematics.c",
+  "//third_party/ffmpeg/libavutil/md5.c",
+  "//third_party/ffmpeg/libavutil/mem.c",
+  "//third_party/ffmpeg/libavutil/opt.c",
+  "//third_party/ffmpeg/libavutil/parseutils.c",
+  "//third_party/ffmpeg/libavutil/pixdesc.c",
+  "//third_party/ffmpeg/libavutil/random_seed.c",
+  "//third_party/ffmpeg/libavutil/sha.c",
+  "//third_party/ffmpeg/libavutil/rational.c",
+  "//third_party/ffmpeg/libavutil/reverse.c",
+  "//third_party/ffmpeg/libavutil/samplefmt.c",
+  "//third_party/ffmpeg/libavutil/spherical.c",
+  "//third_party/ffmpeg/libavutil/stereo3d.c",
+  "//third_party/ffmpeg/libavutil/time.c",
+  "//third_party/ffmpeg/libavutil/timecode.c",
+  "//third_party/ffmpeg/libavutil/timestamp.c",
+  "//third_party/ffmpeg/libavutil/tree.c",
+  "//third_party/ffmpeg/libavutil/utils.c",
+  "//third_party/ffmpeg/libavutil/version.c",
+]
+
+# libavcodec core (OBJS from libavcodec/Makefile) plus the mp3 probing
+# helpers: mpegaudio_parser feeds avformat_find_stream_info and
+# mpegaudiodecheader/mpegaudiodata provide avpriv_mpegaudio_decode_header
+# used by the mp3 demuxer.
+ffmpeg_avcodec_sources = [
+  "//third_party/ffmpeg/libavcodec/aac_ac3_parser.c",
+  "//third_party/ffmpeg/libavcodec/aac_parser.c",
+  "//third_party/ffmpeg/libavcodec/ac3_channel_layout_tab.c",
+  "//third_party/ffmpeg/libavcodec/ac3_parser.c",
+  "//third_party/ffmpeg/libavcodec/ac3tab.c",
+  "//third_party/ffmpeg/libavcodec/adts_header.c",
+  "//third_party/ffmpeg/libavcodec/adts_parser.c",
+  "//third_party/ffmpeg/libavcodec/bsf/aac_adtstoasc.c",
+  "//third_party/ffmpeg/libavcodec/bsf/h264_mp4toannexb.c",
+  "//third_party/ffmpeg/libavcodec/bsf/hevc_mp4toannexb.c",
+  "//third_party/ffmpeg/libavcodec/bsf/vvc_mp4toannexb.c",
+  "//third_party/ffmpeg/libavcodec/bsf/vp9_superframe.c",
+  "//third_party/ffmpeg/libavcodec/allcodecs.c",
+  "//third_party/ffmpeg/libavcodec/avcodec.c",
+  "//third_party/ffmpeg/libavcodec/bitstream.c",
+  "//third_party/ffmpeg/libavcodec/bitstream_filters.c",
+  "//third_party/ffmpeg/libavcodec/bsf.c",
+  "//third_party/ffmpeg/libavcodec/codec_desc.c",
+  "//third_party/ffmpeg/libavcodec/codec_par.c",
+  "//third_party/ffmpeg/libavcodec/decode.c",
+  "//third_party/ffmpeg/libavcodec/encode.c",
+  "//third_party/ffmpeg/libavcodec/dirac.c",
+  "//third_party/ffmpeg/libavcodec/flac.c",
+  "//third_party/ffmpeg/libavcodec/flac_parser.c",
+  "//third_party/ffmpeg/libavcodec/flacdata.c",
+  "//third_party/ffmpeg/libavcodec/get_buffer.c",
+  "//third_party/ffmpeg/libavcodec/golomb.c",
+  "//third_party/ffmpeg/libavcodec/lcevcdec.c",
+  "//third_party/ffmpeg/libavcodec/mpeg12framerate.c",
+  "//third_party/ffmpeg/libavcodec/mpeg4audio.c",
+  "//third_party/ffmpeg/libavcodec/mpegaudiodata.c",
+  "//third_party/ffmpeg/libavcodec/mpegaudiodecheader.c",
+  "//third_party/ffmpeg/libavcodec/mpegaudiotabs.c",
+  "//third_party/ffmpeg/libavcodec/mpegaudio_parser.c",
+  "//third_party/ffmpeg/libavcodec/options.c",
+  "//third_party/ffmpeg/libavcodec/packet.c",
+  "//third_party/ffmpeg/libavcodec/parser.c",
+  "//third_party/ffmpeg/libavcodec/parsers.c",
+  "//third_party/ffmpeg/libavcodec/profiles.c",
+  "//third_party/ffmpeg/libavcodec/raw.c",
+  "//third_party/ffmpeg/libavcodec/refstruct.c",
+  "//third_party/ffmpeg/libavcodec/threadprogress.c",
+  "//third_party/ffmpeg/libavcodec/utils.c",
+  "//third_party/ffmpeg/libavcodec/vorbis_parser.c",
+  "//third_party/ffmpeg/libavcodec/xiph.c",
+]
+
+# libavformat framework (OBJS from libavformat/Makefile).
+ffmpeg_avformat_framework_sources = [
+  "//third_party/ffmpeg/libavformat/allformats.c",
+  "//third_party/ffmpeg/libavformat/avformat.c",
+  "//third_party/ffmpeg/libavformat/avio.c",
+  "//third_party/ffmpeg/libavformat/aviobuf.c",
+  "//third_party/ffmpeg/libavformat/demux.c",
+  "//third_party/ffmpeg/libavformat/demux_utils.c",
+  "//third_party/ffmpeg/libavformat/dovi_isom.c",
+  "//third_party/ffmpeg/libavformat/file.c",
+  "//third_party/ffmpeg/libavformat/format.c",
+  "//third_party/ffmpeg/libavformat/id3v1.c",
+  "//third_party/ffmpeg/libavformat/id3v2.c",
+  "//third_party/ffmpeg/libavformat/isom_tags.c",
+  "//third_party/ffmpeg/libavformat/metadata.c",
+  "//third_party/ffmpeg/libavformat/mux_utils.c",
+  "//third_party/ffmpeg/libavformat/options.c",
+  "//third_party/ffmpeg/libavformat/os_support.c",
+  "//third_party/ffmpeg/libavformat/protocols.c",
+  "//third_party/ffmpeg/libavformat/qtpalette.c",
+  "//third_party/ffmpeg/libavformat/riffdec.c",
+  "//third_party/ffmpeg/libavformat/to_upper4.c",
+  "//third_party/ffmpeg/libavformat/riff.c",
+  "//third_party/ffmpeg/libavformat/seek.c",
+  "//third_party/ffmpeg/libavformat/url.c",
+  "//third_party/ffmpeg/libavformat/utils.c",
+]
+
+ffmpeg_avformat_demuxer_sources = [
+  "//third_party/ffmpeg/libavformat/aacdec.c",
+  "//third_party/ffmpeg/libavformat/ac3dec.c",
+  "//third_party/ffmpeg/libavformat/amr.c",
+  "//third_party/ffmpeg/libavformat/apetag.c",
+  "//third_party/ffmpeg/libavformat/flac_picture.c",
+  "//third_party/ffmpeg/libavformat/flacdec.c",
+  "//third_party/ffmpeg/libavformat/flvdec.c",
+  "//third_party/ffmpeg/libavformat/hls.c",
+  "//third_party/ffmpeg/libavformat/hls_sample_encryption.c",
+  "//third_party/ffmpeg/libavformat/img2.c",
+  "//third_party/ffmpeg/libavformat/isom.c",
+  "//third_party/ffmpeg/libavformat/mov.c",
+  "//third_party/ffmpeg/libavformat/mov_chan.c",
+  "//third_party/ffmpeg/libavformat/mov_esds.c",
+  "//third_party/ffmpeg/libavformat/mp3dec.c",
+  "//third_party/ffmpeg/libavformat/mpeg4audio_sample_rates.c",
+  "//third_party/ffmpeg/libavformat/mpegts.c",
+  "//third_party/ffmpeg/libavformat/oggdec.c",
+  "//third_party/ffmpeg/libavformat/oggparsecelt.c",
+  "//third_party/ffmpeg/libavformat/oggparsedirac.c",
+  "//third_party/ffmpeg/libavformat/oggparseflac.c",
+  "//third_party/ffmpeg/libavformat/oggparseogm.c",
+  "//third_party/ffmpeg/libavformat/oggparseopus.c",
+  "//third_party/ffmpeg/libavformat/oggparseskeleton.c",
+  "//third_party/ffmpeg/libavformat/oggparsespeex.c",
+  "//third_party/ffmpeg/libavformat/oggparsetheora.c",
+  "//third_party/ffmpeg/libavformat/oggparsevorbis.c",
+  "//third_party/ffmpeg/libavformat/oggparsevp8.c",
+  "//third_party/ffmpeg/libavformat/pcm.c",
+  "//third_party/ffmpeg/libavformat/rawdec.c",
+  "//third_party/ffmpeg/libavformat/replaygain.c",
+  "//third_party/ffmpeg/libavformat/vorbiscomment.c",
+  "//third_party/ffmpeg/libavformat/wavdec.c",
+]
+
+ffmpeg_avformat_muxer_sources = [
+  "//third_party/ffmpeg/libavformat/av1.c",
+  "//third_party/ffmpeg/libavformat/avc.c",
+  "//third_party/ffmpeg/libavformat/hevc.c",
+  "//third_party/ffmpeg/libavformat/movenc.c",
+  "//third_party/ffmpeg/libavformat/movenccenc.c",
+  "//third_party/ffmpeg/libavformat/movenchint.c",
+  "//third_party/ffmpeg/libavformat/mux.c",
+  "//third_party/ffmpeg/libavformat/nal.c",
+  "//third_party/ffmpeg/libavformat/vvc.c",
+  "//third_party/ffmpeg/libavformat/evc.c",
+  "//third_party/ffmpeg/libavformat/movenc_ttml.c",
+  "//third_party/ffmpeg/libavformat/rawutils.c",
+  "//third_party/ffmpeg/libavformat/riffenc.c",
+  "//third_party/ffmpeg/libavformat/sdp.c",
+  "//third_party/ffmpeg/libavformat/vpcc.c",
+  "//third_party/ffmpeg/libavformat/adtsenc.c",
+  "//third_party/ffmpeg/libavformat/flacenc.c",
+  "//third_party/ffmpeg/libavformat/flacenc_header.c",
+  "//third_party/ffmpeg/libavformat/flvenc.c",
+  "//third_party/ffmpeg/libavformat/hlsenc.c",
+  "//third_party/ffmpeg/libavformat/hlsplaylist.c",
+  "//third_party/ffmpeg/libavformat/mpegtsenc.c",
+  "//third_party/ffmpeg/libavformat/oggenc.c",
+  "//third_party/ffmpeg/libavformat/wavenc.c",
+  "//third_party/ffmpeg/libavformat/latmenc.c",
+  "//third_party/ffmpeg/libavformat/id3v2enc.c",
+  "//third_party/ffmpeg/libavformat/rawenc.c",
+]
+
+ffmpeg_avformat_src_paths = ffmpeg_avformat_framework_sources +
+                            ffmpeg_avformat_demuxer_sources +
+                            ffmpeg_avformat_muxer_sources
+
+ffmpeg_lite_configs = [
+  "//third_party/ffmpeg",
+  "//third_party/ffmpeg/libavcodec",
+  "//third_party/ffmpeg/libavformat",
+  "//third_party/ffmpeg/config",
+]
+
+ffmpeg_lite_cflags = [
+  "-Oz",
+  "-fno-asynchronous-unwind-tables",
+  "-fno-jump-tables",
+  "-ffunction-sections",
+  "-fdata-sections",
+  "-Wno-implicit-function-declaration",
+  "-Wno-int-conversion",
+  "-Wno-unused-variable",
+  "-Wno-sign-compare",
+  "-Wno-parentheses",
+  "-DHAVE_AV_CONFIG_H",
+  "-DOHOS_LITE",
+]
