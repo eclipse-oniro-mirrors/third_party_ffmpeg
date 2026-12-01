@@ -2089,3 +2089,4 @@ ohos_static_library("libohosffmpeg_static") {
     libs = [ "iconv" ]
   }
 }
+}
