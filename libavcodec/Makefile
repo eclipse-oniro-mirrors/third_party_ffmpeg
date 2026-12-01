@@ -1370,3 +1370,14 @@ $(SUBDIR)pcm.o: $(SUBDIR)pcm_tables.h
 $(SUBDIR)qdm2.o: $(SUBDIR)qdm2_tables.h
 $(SUBDIR)sinewin.o: $(SUBDIR)sinewin_tables.h
 endif
+
+# OHOS mini (LiteOS-M) only: keep the full object list for standard builds.
+ifdef OHOS_LITE
+OBJS := $(filter-out avdct.o avfft.o d3d11va.o dv_profile.o encode.o \
+        imgconvert.o jni.o mathtables.o mediacodec.o profiles.o qsv_api.o \
+        version.o vlc.o faandct.o faanidct.o fdctdsp.o jfdctfst.o jfdctint.o \
+        idctdsp.o simple_idct.o jrevdct.o ffjni.o mediacodecdec_common.o \
+        mediacodec_surface.o mediacodec_wrapper.o mediacodec_sw_buffer.o,$(OBJS))
+STLIBOBJS := $(filter-out ffjni.o,$(STLIBOBJS))
+TESTPROGS := $(filter-out mpeg12framerate,$(TESTPROGS))
+endif

@@ -46,7 +46,11 @@
 
 #define VALIDATE_INDEX_TS_THRESH 2500
 
+#ifdef OHOS_LITE
+#define RESYNC_BUFFER_SIZE (32 * 1024)
+#else
 #define RESYNC_BUFFER_SIZE (1<<20)
+#endif
 
 #define MAX_DEPTH 16      ///< arbitrary limit to prevent unbounded recursion
 

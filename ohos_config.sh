@@ -3,6 +3,12 @@
 # FFmpeg build configure
 
 set -ex
+# Compatibility: some build templates prepend a duplicate
+# "<ffmpeg> <out> <plat>" argument trio, which shifts LLVM_PATH/SYSROOT_PATH
+# and makes configure use a wrong compiler. Drop the duplicated prefix.
+if [ "$4" = "$1" ] && [ "$5" = "$2" ] && [ "$6" = "$3" ]; then
+    shift 3
+fi
 FFMPEG_PATH=$1
 FFMPEG_OUT_PATH=$2
 FFMPEG_PLAT=$3
@@ -13,7 +19,7 @@ FFMPEG_ENABLE_DEMUXERS=$7
 FFMPEG_ENABLE_PARSERS=$8
 FFMPEG_ENABLE_DECODERS=$9
 
-if [ ${FFMPEG_PLAT} = "aarch64" ]; then
+if [ "${10}" != "lite" ] && [ ${FFMPEG_PLAT} = "aarch64" ]; then
 
 FF_CONFIG_OPTIONS="
     --arch=aarch64
@@ -73,17 +79,17 @@ FF_CONFIG_OPTIONS="
     --strip=${LLVM_PATH}/bin/llvm-strip
 "
 
-if [ -n "${FFMPEG_ENABLE_DEMUXERS}" ]; then
+if [ -n "${FFMPEG_ENABLE_DEMUXERS}" ] && [ "${FFMPEG_ENABLE_DEMUXERS}" != "none" ]; then
 FF_CONFIG_OPTIONS+="
     --enable-demuxer=${FFMPEG_ENABLE_DEMUXERS}"
 fi
 
-if [ -n "${FFMPEG_ENABLE_PARSERS}" ]; then
+if [ -n "${FFMPEG_ENABLE_PARSERS}" ] && [ "${FFMPEG_ENABLE_PARSERS}" != "none" ]; then
 FF_CONFIG_OPTIONS+="
     --enable-parser=${FFMPEG_ENABLE_PARSERS}"
 fi
 
-if [ -n "${FFMPEG_ENABLE_DECODERS}" ]; then
+if [ -n "${FFMPEG_ENABLE_DECODERS}" ] && [ "${FFMPEG_ENABLE_DECODERS}" != "none" ]; then
 FF_CONFIG_OPTIONS+="
     --enable-decoder=${FFMPEG_ENABLE_DECODERS}"
 fi
@@ -178,17 +184,32 @@ FF_CONFIG_OPTIONS="
     --enable-filter=crop,transpose,vflip,hflip
 "
 
-if [ -n "${FFMPEG_ENABLE_DEMUXERS}" ]; then
+if [ "${10}" = "lite" ]; then
+FF_CONFIG_OPTIONS+="
+    --disable-everything
+    --disable-pthreads
+    --disable-swresample
+    --disable-swscale
+    --disable-iamf
+    --disable-avfilter
+    --enable-small
+    --enable-demuxer=mp3,mov,aac,ogg,flac,wav,amr,flv,hls,mpegts,ac3,eac3
+    --enable-parser=flac,mpegaudio,aac,ac3
+    --enable-muxer=mp4,mov,adts,flac,wav,amr,ogg,flv,mpegts,hls
+    --enable-protocol=file"
+fi
+
+if [ -n "${FFMPEG_ENABLE_DEMUXERS}" ] && [ "${FFMPEG_ENABLE_DEMUXERS}" != "none" ]; then
 FF_CONFIG_OPTIONS+="
     --enable-demuxer=${FFMPEG_ENABLE_DEMUXERS}"
 fi
 
-if [ -n "${FFMPEG_ENABLE_PARSERS}" ]; then
+if [ -n "${FFMPEG_ENABLE_PARSERS}" ] && [ "${FFMPEG_ENABLE_PARSERS}" != "none" ]; then
 FF_CONFIG_OPTIONS+="
     --enable-parser=${FFMPEG_ENABLE_PARSERS}"
 fi
 
-if [ -n "${FFMPEG_ENABLE_DECODERS}" ]; then
+if [ -n "${FFMPEG_ENABLE_DECODERS}" ] && [ "${FFMPEG_ENABLE_DECODERS}" != "none" ]; then
 FF_CONFIG_OPTIONS+="
     --enable-decoder=${FFMPEG_ENABLE_DECODERS}"
 fi
@@ -259,6 +280,9 @@ sed -i '/getenv(x)/d' config.h
 sed -i 's/HAVE_DOS_PATHS 0/HAVE_DOS_PATHS 1/g' config.h
 
 mv config.h ${FFMPEG_OUT_PATH}/config.h
+if [ "${10}" = "lite" ] && [ -f config_components.h ]; then
+    mv config_components.h ${FFMPEG_OUT_PATH}/config_components.h
+fi
 mv ./ffbuild/config.mak ${FFMPEG_OUT_PATH}/config.mak
 rm -rf ${FFMPEG_OUT_PATH}/libavcodec
 mv -f libavcodec ${FFMPEG_OUT_PATH}
@@ -271,7 +295,7 @@ mv -f libavdevice ${FFMPEG_OUT_PATH}
 rm -rf ${FFMPEG_OUT_PATH}/libavfilter
 mv -f libavfilter ${FFMPEG_OUT_PATH}
 rm -rf ./ffbuild
-if [ ${FFMPEG_PLAT} != "aarch64" ]; then
+if [ "${10}" = "lite" ] || [ ${FFMPEG_PLAT} != "aarch64" ]; then
 cd $oldPath
 rm -rf ${currentPath}
 fi
