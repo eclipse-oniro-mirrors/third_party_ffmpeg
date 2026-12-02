@@ -651,6 +651,14 @@ typedef struct AVFrame {
  * is interlaced.
  */
 #define AV_FRAME_FLAG_TOP_FIELD_FIRST (1 << 4)
+#ifdef OHOS_ONLY_I_FRAME_DECODER
+/**
+ * A flag to mark frames that were skipped by the decoder and carry no pixel
+ * data (for example non-I frames when skip_frame is AVDISCARD_NONINTRA).
+ * pict_type and pts are still valid for such frames.
+ */
+#define AV_FRAME_FLAG_SKIPPED (1 << 5)
+#endif
 /**
  * @}
  */

@@ -629,9 +629,19 @@ static int decode_nal_units(H264Context *h, const uint8_t *buf, int buf_size)
         H2645NAL *nal = &h->pkt.nals[i];
         int max_slice_ctx, err;
 
+#ifdef OHOS_ONLY_I_FRAME_DECODER
+        /* When skipped pictures are reported as empty frames, non-reference
+         * slices must still be parsed so that decode_slice_header() can record
+         * the skipped picture type. Only drop the non-slice NAL units here. */
+        if (avctx->skip_frame >= AVDISCARD_NONREF && nal->ref_idc == 0 &&
+            nal->type != H264_NAL_SEI &&
+            nal->type != H264_NAL_SLICE && nal->type != H264_NAL_IDR_SLICE)
+            continue;
+#else
         if (avctx->skip_frame >= AVDISCARD_NONREF &&
             nal->ref_idc == 0 && nal->type != H264_NAL_SEI)
             continue;
+#endif
 
         // FIXME these should stop being context-global variables
         h->nal_ref_idc   = nal->ref_idc;
@@ -1043,6 +1053,9 @@ static int h264_decode_frame(AVCodecContext *avctx, AVFrame *pict,
     h->flags = avctx->flags;
     h->setup_finished = 0;
     h->nb_slice_ctx_queued = 0;
+#ifdef OHOS_ONLY_I_FRAME_DECODER
+    h->skipped_frame = 0;
+#endif
 
     ff_h264_unref_picture(&h->last_pic_for_ec);
 
@@ -1074,6 +1087,19 @@ static int h264_decode_frame(AVCodecContext *avctx, AVFrame *pict,
     }
 
     if (!(avctx->flags2 & AV_CODEC_FLAG2_CHUNKS) && (!h->cur_pic_ptr || !h->has_slice)) {
+#ifdef OHOS_ONLY_I_FRAME_DECODER
+        if (h->skipped_frame) {
+            pict->format = avctx->pix_fmt;
+            pict->width = avctx->width;
+            pict->height = avctx->height;
+            pict->pict_type = h->skipped_pict_type;
+            pict->flags |= AV_FRAME_FLAG_SKIPPED;
+            pict->pts = avpkt->pts;
+            *got_frame = 1;
+            h->skipped_frame = 0;
+            return buf_size;
+        }
+#endif
         if (avctx->skip_frame >= AVDISCARD_NONREF ||
             buf_size >= 4 && !memcmp("Q264", buf, 4))
             return buf_size;

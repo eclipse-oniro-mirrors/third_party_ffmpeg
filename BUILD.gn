@@ -205,6 +205,7 @@ config("ffmpeg_config") {
     "-DOHOS_FLV_MUXER",
     "-DOHOS_H264_ONE_IN_ONE_OUT",
     "-DOHOS_H264_OUTPUT_DECODE_ORDER",
+    "-DOHOS_ONLY_I_FRAME_DECODER",
   ]
   if (use_musl) {
     cflags += [ "-Wno-bool-operation" ]
@@ -214,6 +215,7 @@ config("libohosffmpeg_public_config") {
   visibility = [ ":*" ]
 
   include_dirs = [ "//third_party/ffmpeg" ]
+  cflags = [ "-DOHOS_ONLY_I_FRAME_DECODER" ]
 }
 ohos_source_set("ffmpeg_dynamic") {
   branch_protector_ret = "pac_ret"
@@ -1860,16 +1862,11 @@ ohos_source_set("ffmpeg_dynamic") {
 
 action("gen_config_header") {
   if (current_os == "ios") {
-    _config_script = "//third_party/ffmpeg/ios_config.sh"
+    script = "//third_party/ffmpeg/ios_config.sh"
   } else if (current_os == "android" && host_os == "mac") {
-    _config_script = "//third_party/ffmpeg/android_mac_config.sh"
+    script = "//third_party/ffmpeg/android_mac_config.sh"
   } else {
-    _config_script = "//third_party/ffmpeg/ohos_config.sh"
-  }
-  if (defined(ohos_lite) && ohos_lite) {
-    script = "//build/lite/run_shell_cmd.py"
-  } else {
-    script = _config_script
+    script = "//third_party/ffmpeg/ohos_config.sh"
   }
   if (!is_cross_platform_build) {
     if (ffmpeg_selected_platform == "aarch64") {
@@ -1879,7 +1876,6 @@ action("gen_config_header") {
     }
   }
   inputs = [
-    _config_script,
     "//third_party/ffmpeg/configure",
     "//third_party/ffmpeg/libavfilter/allfilters.c",
     "//third_party/ffmpeg/libavdevice/alldevices.c",
@@ -1893,47 +1889,45 @@ action("gen_config_header") {
   ohos_ffmpeg_enable_demuxers = ""
   ohos_ffmpeg_enable_parsers = ""
   ohos_ffmpeg_enable_decoders = ""
-  if (!defined(ohos_lite) || !ohos_lite) {
-    if (ffmpeg_enable_codec_rm) {
-      ohos_ffmpeg_enable_demuxers += "rm,"
-    }
-    if (ffmpeg_enable_codec_rv) {
-      ohos_ffmpeg_enable_parsers += "rv34,"
-      ohos_ffmpeg_enable_decoders += "rv30,rv40,"
-    }
-    if (ffmpeg_enable_codec_vc1) {
-      ohos_ffmpeg_enable_parsers += "vc1,"
-      ohos_ffmpeg_enable_decoders += "vc1,"
-    }
-    if (ffmpeg_enable_codec_eac3) {
-      ohos_ffmpeg_enable_demuxers += "eac3,"
-      ohos_ffmpeg_enable_parsers += "ac3,"
-      ohos_ffmpeg_enable_decoders += "eac3,"
-    }
-    if (ffmpeg_enable_codec_dts) {
-      ohos_ffmpeg_enable_decoders += "dca,"
-    }
-    if (ffmpeg_enable_codec_truehd) {
-      ohos_ffmpeg_enable_decoders += "truehd,"
-    }
-    if (ffmpeg_enable_demuxer_lrc) {
-      ohos_ffmpeg_enable_demuxers += "lrc,"
-    }
-    if (ffmpeg_enable_demuxer_sami) {
-      ohos_ffmpeg_enable_demuxers += "sami,"
-    }
-    if (ffmpeg_enable_demuxer_ass) {
-      ohos_ffmpeg_enable_demuxers += "ass,"
-    }
-    if (ffmpeg_enable_demuxer_sup) {
-      ohos_ffmpeg_enable_demuxers += "sup,"
-    }
-    if (ffmpeg_enable_demuxer_dtshd) {
-      ohos_ffmpeg_enable_demuxers += "dtshd,"
-    }
-    if (ffmpeg_enable_demuxer_truehd) {
-      ohos_ffmpeg_enable_demuxers += "truehd,"
-    }
+  if (ffmpeg_enable_codec_rm) {
+    ohos_ffmpeg_enable_demuxers += "rm,"
+  }
+  if (ffmpeg_enable_codec_rv) {
+    ohos_ffmpeg_enable_parsers += "rv34,"
+    ohos_ffmpeg_enable_decoders += "rv30,rv40,"
+  }
+  if (ffmpeg_enable_codec_vc1) {
+    ohos_ffmpeg_enable_parsers += "vc1,"
+    ohos_ffmpeg_enable_decoders += "vc1,"
+  }
+  if (ffmpeg_enable_codec_eac3) {
+    ohos_ffmpeg_enable_demuxers += "eac3,"
+    ohos_ffmpeg_enable_parsers += "ac3,"
+    ohos_ffmpeg_enable_decoders += "eac3,"
+  }
+  if (ffmpeg_enable_codec_dts) {
+    ohos_ffmpeg_enable_decoders += "dca,"
+  }
+  if (ffmpeg_enable_codec_truehd) {
+    ohos_ffmpeg_enable_decoders += "truehd,"
+  }
+  if (ffmpeg_enable_demuxer_lrc) {
+    ohos_ffmpeg_enable_demuxers += "lrc,"
+  }
+  if (ffmpeg_enable_demuxer_sami) {
+    ohos_ffmpeg_enable_demuxers += "sami,"
+  }
+  if (ffmpeg_enable_demuxer_ass) {
+    ohos_ffmpeg_enable_demuxers += "ass,"
+  }
+  if (ffmpeg_enable_demuxer_sup) {
+    ohos_ffmpeg_enable_demuxers += "sup,"
+  }
+  if (ffmpeg_enable_demuxer_dtshd) {
+    ohos_ffmpeg_enable_demuxers += "dtshd,"
+  }
+  if (ffmpeg_enable_demuxer_truehd) {
+    ohos_ffmpeg_enable_demuxers += "truehd,"
   }
 
   ucc = "false"
@@ -1941,17 +1935,7 @@ action("gen_config_header") {
     ucc = "true"
   }
 
-  if (defined(ohos_lite) && ohos_lite) {
-    ohos_ffmpeg_enable_demuxers = "none"
-    ohos_ffmpeg_enable_parsers = "none"
-    ohos_ffmpeg_enable_decoders = "none"
-  }
-
-  args = []
-  if (defined(ohos_lite) && ohos_lite) {
-    args += [ rebase_path(_config_script, root_build_dir) ]
-  }
-  args += [
+  args = [
     rebase_path("//third_party/ffmpeg", root_build_dir),
     rebase_path("${target_gen_dir}/include/", root_build_dir),
     ffmpeg_selected_platform,
@@ -1962,9 +1946,6 @@ action("gen_config_header") {
     ohos_ffmpeg_enable_parsers,
     ohos_ffmpeg_enable_decoders,
   ]
-  if (defined(ohos_lite) && ohos_lite) {
-    args += [ "lite" ]
-  }
 
   outputs = [ "${target_gen_dir}/include/config.h" ]
   outputs += [
@@ -1981,82 +1962,6 @@ action("gen_config_header") {
   ]
 }
 
-if (defined(ohos_lite) && ohos_lite) {
-  import("//build/lite/config/component/lite_component.gni")
-  import("//third_party/ffmpeg/ffmpeg.gni")
-
-  not_needed([
-               "ffmpeg_version_script",
-               "libffmpeg_media_asm_sources",
-               "ldflags_asm",
-             ])
-
-  _lite_gen_include = "${root_gen_dir}/third_party/ffmpeg/include"
-  _lite_config_cflags = [
-    "-include",
-    rebase_path("${_lite_gen_include}/config.h", root_build_dir),
-  ]
-
-  config("ffmpeg_lite_public_config") {
-    include_dirs = [ _lite_gen_include ] + ffmpeg_lite_configs
-    cflags = ffmpeg_lite_cflags + _lite_config_cflags
-    defines = [ "HAVE_AV_CONFIG_H" ]
-  }
-
-  lite_library("libavutil_ffmpeg") {
-    target_type = "static_library"
-    sources = ffmpeg_avutil_sources + [ "libavutil/fenv_stub.c" ]
-    public_configs = [ ":ffmpeg_lite_public_config" ]
-    deps = [ ":gen_config_header" ]
-    if (ohos_kernel_type == "liteos_m") {
-      include_dirs = [ "//kernel/liteos_m/kal/posix/include" ]
-    }
-  }
-
-  lite_library("libavcodec_ffmpeg") {
-    target_type = "static_library"
-    sources = ffmpeg_avcodec_sources
-    public_configs = [ ":ffmpeg_lite_public_config" ]
-    if (ohos_kernel_type == "liteos_m") {
-      include_dirs = [ "//kernel/liteos_m/kal/posix/include" ]
-    }
-    deps = [ ":libavutil_ffmpeg" ]
-  }
-
-  lite_library("libavformat_ffmpeg") {
-    target_type = "static_library"
-    sources = ffmpeg_avformat_src_paths
-    public_configs = [ ":ffmpeg_lite_public_config" ]
-    if (ohos_kernel_type == "liteos_m") {
-      include_dirs = [ "//kernel/liteos_m/kal/posix/include" ]
-    }
-    deps = [ ":libavcodec_ffmpeg" ]
-  }
-
-  # Exposed to other lite components that compile against ffmpeg's public
-  # headers and need the generated config.
-  config("ffmpeg_lite_external_config") {
-    configs = [ ":ffmpeg_lite_public_config" ]
-  }
-
-  group("ffmpeg") {
-    deps = [
-      ":libavformat_ffmpeg",
-      ":libavcodec_ffmpeg",
-      ":libavutil_ffmpeg",
-    ]
-  }
-
-  ohos_static_library("libohosffmpeg") {
-    deps = [
-      ":libavformat_ffmpeg",
-      ":libavcodec_ffmpeg",
-      ":libavutil_ffmpeg",
-    ]
-    part_name = "ffmpeg"
-    subsystem_name = "thirdparty"
-  }
-} else {
 ohos_shared_library("libohosffmpeg") {
   branch_protector_ret = "pac_ret"
 
@@ -2088,5 +1993,4 @@ ohos_static_library("libohosffmpeg_static") {
   if (is_cross_platform_build && target_os == "ios") {
     libs = [ "iconv" ]
   }
-}
 }

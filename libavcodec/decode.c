@@ -474,8 +474,16 @@ FF_ENABLE_DEPRECATION_WARNINGS
     if (consumed >= 0 && avctx->codec->type == AVMEDIA_TYPE_VIDEO)
         consumed = pkt->size;
 
+#ifdef OHOS_ONLY_I_FRAME_DECODER
+    if (!ret) {
+        if (!(frame->flags & AV_FRAME_FLAG_SKIPPED)) {
+            av_assert0(frame->buf[0]);
+        }
+    }
+#else
     if (!ret)
         av_assert0(frame->buf[0]);
+#endif
     if (ret == AVERROR(EAGAIN))
         ret = 0;
 
@@ -606,7 +614,11 @@ static int decode_simple_receive_frame(AVCodecContext *avctx, AVFrame *frame)
     int ret;
     int64_t discarded_samples = 0;
 
+#ifdef OHOS_ONLY_I_FRAME_DECODER
+    while (!frame->buf[0] && !(frame->flags & AV_FRAME_FLAG_SKIPPED)) {
+#else
     while (!frame->buf[0]) {
+#endif
         if (discarded_samples > avctx->max_samples)
             return AVERROR(EAGAIN);
         ret = decode_simple_internal(avctx, frame, &discarded_samples);
@@ -702,8 +714,14 @@ FF_ENABLE_DEPRECATION_WARNINGS
 
         /* the only case where decode data is not set should be decoders
          * that do not call ff_get_buffer() */
+#ifdef OHOS_ONLY_I_FRAME_DECODER
+        av_assert0((frame->flags & AV_FRAME_FLAG_SKIPPED) ||
+                   (frame->private_ref && frame->private_ref->size == sizeof(FrameDecodeData)) ||
+                   !(avctx->codec->capabilities & AV_CODEC_CAP_DR1));
+#else
         av_assert0((frame->private_ref && frame->private_ref->size == sizeof(FrameDecodeData)) ||
                    !(avctx->codec->capabilities & AV_CODEC_CAP_DR1));
+#endif
 
         if (frame->private_ref) {
             FrameDecodeData *fdd = (FrameDecodeData*)frame->private_ref->data;
@@ -759,6 +777,11 @@ int attribute_align_arg avcodec_send_packet(AVCodecContext *avctx, const AVPacke
 
 static int apply_cropping(AVCodecContext *avctx, AVFrame *frame)
 {
+#ifdef OHOS_ONLY_I_FRAME_DECODER
+    if (frame->flags & AV_FRAME_FLAG_SKIPPED) {
+        return 0;
+    }
+#endif
     /* make sure we are noisy about decoders returning invalid cropping data */
     if (frame->crop_left >= INT_MAX - frame->crop_right        ||
         frame->crop_top  >= INT_MAX - frame->crop_bottom       ||
@@ -787,6 +810,14 @@ static int apply_cropping(AVCodecContext *avctx, AVFrame *frame)
 // make sure frames returned to the caller are valid
 static int frame_validate(AVCodecContext *avctx, AVFrame *frame)
 {
+#ifdef OHOS_ONLY_I_FRAME_DECODER
+    if (frame->flags & AV_FRAME_FLAG_SKIPPED) {
+        if (frame->pict_type == AV_PICTURE_TYPE_NONE) {
+            goto fail;
+        }
+        return 0;
+    }
+#endif
     if (!frame->buf[0] || frame->format < 0)
         goto fail;
 
