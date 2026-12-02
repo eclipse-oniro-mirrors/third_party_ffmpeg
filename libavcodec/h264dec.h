@@ -451,6 +451,11 @@ typedef struct H264Context {
 
     int has_slice;          ///< slice NAL is found in the packet, set by decode_nal_units, its state does not need to be preserved outside h264_decode_frame()
 
+#ifdef OHOS_ONLY_I_FRAME_DECODER
+    int skipped_frame;      ///< current packet was skipped by skip_frame and is reported as a discarded frame
+    int skipped_pict_type;  ///< picture type of the skipped packet
+#endif
+
     /**
      * Used to parse AVC variant of H.264
      */

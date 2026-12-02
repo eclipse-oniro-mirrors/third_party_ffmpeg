@@ -2081,6 +2081,19 @@ int ff_h264_queue_decode_slice(H264Context *h, const H2645NAL *nal)
         return 0;
     }
 
+#ifdef OHOS_ONLY_I_FRAME_DECODER
+    /* Report the skipped picture right after the header is parsed, before the
+     * field-boundary handling. This also covers field-coded pictures, for which
+     * the later skip check is gated by !h->first_field, so every non-I picture
+     * of the packet is reported exactly once. */
+    if (h->avctx->skip_frame >= AVDISCARD_NONINTRA &&
+        sl->slice_type_nos != AV_PICTURE_TYPE_I) {
+        h->skipped_frame = 1;
+        h->skipped_pict_type = sl->slice_type;
+        return 0;
+    }
+#endif
+
     if (sl->first_mb_addr == 0 || !h->current_slice) {
         if (h->setup_finished) {
             av_log(h->avctx, AV_LOG_ERROR, "Too many fields\n");
@@ -2140,6 +2153,10 @@ int ff_h264_queue_decode_slice(H264Context *h, const H2645NAL *nal)
             (h->avctx->skip_frame >= AVDISCARD_NONINTRA && sl->slice_type_nos != AV_PICTURE_TYPE_I) ||
             (h->avctx->skip_frame >= AVDISCARD_NONKEY && h->nal_unit_type != H264_NAL_IDR_SLICE && h->sei.recovery_point.recovery_frame_cnt < 0) ||
             h->avctx->skip_frame >= AVDISCARD_ALL) {
+#ifdef OHOS_ONLY_I_FRAME_DECODER
+            h->skipped_frame = 1;
+            h->skipped_pict_type = sl->slice_type;
+#endif
             return 0;
         }
     }

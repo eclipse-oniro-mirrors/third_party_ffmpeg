@@ -205,6 +205,7 @@ config("ffmpeg_config") {
     "-DOHOS_FLV_MUXER",
     "-DOHOS_H264_ONE_IN_ONE_OUT",
     "-DOHOS_H264_OUTPUT_DECODE_ORDER",
+    "-DOHOS_ONLY_I_FRAME_DECODER",
   ]
   if (use_musl) {
     cflags += [ "-Wno-bool-operation" ]
@@ -214,6 +215,7 @@ config("libohosffmpeg_public_config") {
   visibility = [ ":*" ]
 
   include_dirs = [ "//third_party/ffmpeg" ]
+  cflags = [ "-DOHOS_ONLY_I_FRAME_DECODER" ]
 }
 ohos_source_set("ffmpeg_dynamic") {
   branch_protector_ret = "pac_ret"
