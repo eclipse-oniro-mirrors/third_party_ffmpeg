@@ -633,15 +633,16 @@ static int decode_nal_units(H264Context *h, const uint8_t *buf, int buf_size)
         /* When skipped pictures are reported as empty frames, non-reference
          * slices must still be parsed so that decode_slice_header() can record
          * the skipped picture type. Only drop the non-slice NAL units here. */
-        if (avctx->skip_frame >= AVDISCARD_NONREF && nal->ref_idc == 0 &&
-            nal->type != H264_NAL_SEI &&
-            nal->type != H264_NAL_SLICE && nal->type != H264_NAL_IDR_SLICE)
-            continue;
-#else
+        if (h->output_skipped_frame) {
+            if (avctx->skip_frame >= AVDISCARD_NONREF && nal->ref_idc == 0 &&
+                nal->type != H264_NAL_SEI &&
+                nal->type != H264_NAL_SLICE && nal->type != H264_NAL_IDR_SLICE)
+                continue;
+        } else
+#endif
         if (avctx->skip_frame >= AVDISCARD_NONREF &&
             nal->ref_idc == 0 && nal->type != H264_NAL_SEI)
             continue;
-#endif
 
         // FIXME these should stop being context-global variables
         h->nal_ref_idc   = nal->ref_idc;
@@ -664,7 +665,17 @@ static int decode_nal_units(H264Context *h, const uint8_t *buf, int buf_size)
         case H264_NAL_SLICE:
             h->has_slice = 1;
 
+#ifdef OHOS_ONLY_I_FRAME_DECODER
+            err = ff_h264_queue_decode_slice(h, nal);
+            if (h->debug_skipped_frame) {
+                av_log(avctx, AV_LOG_ERROR,
+                       "[IONLY_DBG] SLICE qret=%d ntype=%d ref_idc=%d cs=%d ff=%d has_slice=%d\n",
+                       err, nal->type, nal->ref_idc, h->current_slice, h->first_field, h->has_slice);
+            }
+            if (err) {
+#else
             if ((err = ff_h264_queue_decode_slice(h, nal))) {
+#endif
                 H264SliceContext *sl = h->slice_ctx + h->nb_slice_ctx_queued;
                 sl->ref_count[0] = sl->ref_count[1] = 0;
                 break;
@@ -1086,9 +1097,19 @@ static int h264_decode_frame(AVCodecContext *avctx, AVFrame *pict,
         return send_next_delayed_frame(h, pict, got_frame, buf_index);
     }
 
+#ifdef OHOS_ONLY_I_FRAME_DECODER
+    if (h->debug_skipped_frame) {
+        av_log(avctx, AV_LOG_ERROR,
+               "[IONLY_DBG] PKT pts=%lld sf=%d att=%d nsc=%d nsq=%d skip=%d has_slice=%d curpic=%p ff=%d ptype=%d cs=%d nop=%p\n",
+               (long long)avpkt->pts, avctx->skip_frame, avctx->active_thread_type,
+               h->nb_slice_ctx, h->nb_slice_ctx_queued, h->skipped_frame, h->has_slice,
+               (void *)h->cur_pic_ptr, h->first_field, h->skipped_pict_type, h->current_slice,
+               (void *)h->next_output_pic);
+    }
+#endif
     if (!(avctx->flags2 & AV_CODEC_FLAG2_CHUNKS) && (!h->cur_pic_ptr || !h->has_slice)) {
 #ifdef OHOS_ONLY_I_FRAME_DECODER
-        if (h->skipped_frame) {
+        if (h->output_skipped_frame && h->skipped_frame) {
             pict->format = avctx->pix_fmt;
             pict->width = avctx->width;
             pict->height = avctx->height;
@@ -1097,6 +1118,10 @@ static int h264_decode_frame(AVCodecContext *avctx, AVFrame *pict,
             pict->pts = avpkt->pts;
             *got_frame = 1;
             h->skipped_frame = 0;
+            if (h->debug_skipped_frame) {
+                av_log(avctx, AV_LOG_ERROR, "[IONLY_DBG] OUT_SKIPPED pts=%lld ptype=%d\n",
+                       (long long)avpkt->pts, pict->pict_type);
+            }
             return buf_size;
         }
 #endif
@@ -1139,6 +1164,12 @@ static const AVOption h264_options[] = {
     { "noref_gray", "Avoid using gray gap frames as references", OFFSET(noref_gray), AV_OPT_TYPE_BOOL, {.i64 = 1}, 0, 1, VD },
 #ifdef OHOS_H264_OUTPUT_DECODE_ORDER
     { "output_decode_order", "Output frames in decode order (NAL order)", OFFSET(output_in_decode_order), AV_OPT_TYPE_BOOL, {.i64 = 0}, 0, 1, VD },
+#endif
+#ifdef OHOS_ONLY_I_FRAME_DECODER
+    { "output_skipped_frame", "Emit empty frames for pictures skipped by skip_frame",
+      OFFSET(output_skipped_frame), AV_OPT_TYPE_BOOL, {.i64 = 0}, 0, 1, VD },
+    { "debug_skipped_frame", "Print [IONLY_DBG] diagnostics for skipped-frame feedback",
+      OFFSET(debug_skipped_frame), AV_OPT_TYPE_BOOL, {.i64 = 0}, 0, 1, VD },
 #endif
     { NULL },
 };
