@@ -453,7 +453,6 @@ typedef struct H264Context {
 
 #ifdef OHOS_ONLY_I_FRAME_DECODER
     int output_skipped_frame; ///< emit empty frames for pictures skipped by skip_frame (only-I feedback)
-    int debug_skipped_frame;  ///< print [IONLY_DBG] diagnostics for skipped-frame feedback
     int skipped_frame;      ///< current packet was skipped by skip_frame and is reported as a discarded frame
     int skipped_pict_type;  ///< picture type of the skipped packet
 #endif
