@@ -633,15 +633,16 @@ static int decode_nal_units(H264Context *h, const uint8_t *buf, int buf_size)
         /* When skipped pictures are reported as empty frames, non-reference
          * slices must still be parsed so that decode_slice_header() can record
          * the skipped picture type. Only drop the non-slice NAL units here. */
-        if (avctx->skip_frame >= AVDISCARD_NONREF && nal->ref_idc == 0 &&
-            nal->type != H264_NAL_SEI &&
-            nal->type != H264_NAL_SLICE && nal->type != H264_NAL_IDR_SLICE)
-            continue;
-#else
+        if (h->output_skipped_frame) {
+            if (avctx->skip_frame >= AVDISCARD_NONREF && nal->ref_idc == 0 &&
+                nal->type != H264_NAL_SEI &&
+                nal->type != H264_NAL_SLICE && nal->type != H264_NAL_IDR_SLICE)
+                continue;
+        } else
+#endif
         if (avctx->skip_frame >= AVDISCARD_NONREF &&
             nal->ref_idc == 0 && nal->type != H264_NAL_SEI)
             continue;
-#endif
 
         // FIXME these should stop being context-global variables
         h->nal_ref_idc   = nal->ref_idc;
@@ -1088,7 +1089,7 @@ static int h264_decode_frame(AVCodecContext *avctx, AVFrame *pict,
 
     if (!(avctx->flags2 & AV_CODEC_FLAG2_CHUNKS) && (!h->cur_pic_ptr || !h->has_slice)) {
 #ifdef OHOS_ONLY_I_FRAME_DECODER
-        if (h->skipped_frame) {
+        if (h->output_skipped_frame && h->skipped_frame) {
             pict->format = avctx->pix_fmt;
             pict->width = avctx->width;
             pict->height = avctx->height;
@@ -1139,6 +1140,9 @@ static const AVOption h264_options[] = {
     { "noref_gray", "Avoid using gray gap frames as references", OFFSET(noref_gray), AV_OPT_TYPE_BOOL, {.i64 = 1}, 0, 1, VD },
 #ifdef OHOS_H264_OUTPUT_DECODE_ORDER
     { "output_decode_order", "Output frames in decode order (NAL order)", OFFSET(output_in_decode_order), AV_OPT_TYPE_BOOL, {.i64 = 0}, 0, 1, VD },
+#endif
+#ifdef OHOS_ONLY_I_FRAME_DECODER
+    { "output_skipped_frame", "Emit empty frames for pictures skipped by skip_frame", OFFSET(output_skipped_frame), AV_OPT_TYPE_BOOL, {.i64 = 0}, 0, 1, VD },
 #endif
     { NULL },
 };
