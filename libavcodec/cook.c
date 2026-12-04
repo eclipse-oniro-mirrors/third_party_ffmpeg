@@ -1244,9 +1244,9 @@ static av_cold int cook_decode_init(AVCodecContext *avctx)
         s++;
     }
 
-    if (channel_mask && av_popcount(channel_mask) != total_channels) {
+    if (channel_mask && av_popcount(channel_mask) != channels) {
         av_log(avctx, AV_LOG_ERROR, "Channel mask 0x%x does not match %d subpacket channels\n",
-               channel_mask, total_channels);
+               channel_mask, channels);
         return AVERROR_INVALIDDATA;
     }
 
