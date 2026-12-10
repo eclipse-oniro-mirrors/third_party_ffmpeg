@@ -200,6 +200,19 @@ config("ffmpeg_config") {
   if (use_musl) {
     cflags += [ "-Wno-bool-operation" ]
   }
+  # lite 构建给所有 C 文件强制 -std=c99(build/lite/config/BUILD.gn 的
+  # config("language_c")), 而 C99 下 musl 的 assert.h 不定义 static_assert
+  # (条件 __STDC_VERSION__ >= 201112L, 即 C11+)。ffmpeg 源码里 10 个文件
+  # (img2.c/version.c/mov_chan.c 等)直接用 static_assert, 在 c99 下被当成
+  # 未声明的标识符 -> 文件作用域按函数声明解析 -> 报
+  # "expected parameter declarator" 成串出现。
+  # 标准系统没有这个强制(clang 默认 gnu17), 所以上游编得过。
+  # 这里升到 C11: gn 的 target configs 排在默认 configs 之后, 命令行上
+  # -std=c11 落在 -std=c99 后面, 后者被覆盖; cflags_c 在编译命令里
+  # 也位于 cflags 之后, 对 C 文件生效、不影响 C++。
+  if (is_lite_system) {
+    cflags_c = [ "-std=c11" ]
+  }
 }
 config("libohosffmpeg_public_config") {
   visibility = [ ":*" ]
@@ -1858,21 +1871,51 @@ ohos_source_set("ffmpeg_dynamic") {
 }
 
 action("gen_config_header") {
+  # 这三个都是 shell 脚本(内部调 ffmpeg 自己的 ./configure, 那是 autoconf 生成的
+  # shell 脚本), 必须用 shell 跑。
+  # gn 的 action 把 script 字段当 python 脚本执行:
+  #   <python3> third_party/ffmpeg/ohos_config.sh ...
+  # 于是 bash 语法被当 python 解析, 在 `FF_CONFIG_OPTIONS="` 那行报
+  #   SyntaxError: unterminated string literal
+  # 正确做法(见 build/ohos/packages/BUILD.gn 的 verify_notice_file):
+  #   script 指向 //build/lite/run_shell_cmd.py, 真正的脚本放 args 里,
+  #   由 run_shell_cmd.py 用 subprocess(shell=True) 执行。
+  # 注意 run_shell_cmd.py 是把 argv 用空格拼成一个字符串, 所以 args 里不能有空格。
+  script = "//build/lite/run_shell_cmd.py"
+  _config_sh = ""
   if (current_os == "ios") {
-    script = "//third_party/ffmpeg/ios_config.sh"
+    _config_sh = "//third_party/ffmpeg/ios_config.sh"
   } else if (current_os == "android" && host_os == "mac") {
-    script = "//third_party/ffmpeg/android_mac_config.sh"
+    _config_sh = "//third_party/ffmpeg/android_mac_config.sh"
   } else {
-    script = "//third_party/ffmpeg/ohos_config.sh"
+    _config_sh = "//third_party/ffmpeg/ohos_config.sh"
   }
   if (!is_cross_platform_build) {
-    if (ffmpeg_selected_platform == "aarch64") {
+    # aarch64 下 ffmpeg configure 要探测软浮点 libc 能力, 上游是给标准系统写的:
+    # 那里 musl 走 musl_template.gni, 有 soft_libc_musl_static。
+    # 但 small/mini 系统 is_lite_system=true, third_party/musl/BUILD.gn 只产出
+    # group("sysroot_lite"), 没有这个 target, gn 在 gen 阶段就报
+    # "Unresolved dependencies" 退出(不是链接错误)。
+    # gen_config_header 只是 action(跑 ohos_config.sh 产头文件), 不链接 libc,
+    # 所以 lite 系统下跳过; 标准系统(phone/tv/rich/...)行为不变。
+    if (ffmpeg_selected_platform == "aarch64" && !is_lite_system) {
       print(
           "third_party:ffmpeg # external_deps //third_party/musl:soft_libc_musl_static")
       external_deps = [ "musl:soft_libc_musl_static" ]
     }
   }
+
+  # lite 系统: 上面的 _ffmpeg_sysroot 指向 $root_out_dir/sysroot, 那个目录是
+  # scripts/build_lite:build 跑出来的。gn 不会因为 args 里引用了某个路径就
+  # 自动建立依赖, 不显式 dep 的话并行构建时 configure 可能抢在 sysroot 铺好
+  # 之前跑, 又变成 Scrt1.o 找不到。
+  if (is_lite_system) {
+    deps = [ "//third_party/musl/scripts/build_lite:build_sysroot" ]
+  }
+
   inputs = [
+    # 脚本本身也要算 input, 否则改了 config 选项不会触发重新生成头文件
+    _config_sh,
     "//third_party/ffmpeg/configure",
     "//third_party/ffmpeg/libavfilter/allfilters.c",
     "//third_party/ffmpeg/libavdevice/alldevices.c",
@@ -1930,12 +1973,39 @@ action("gen_config_header") {
     ucc = "true"
   }
 
+  # configure 要拿这个 sysroot 真的去编译 + 链接一个 test.c, 所以必须指向
+  # "含 crt*.o / libc.so / 头文件" 的实体目录。
+  #
+  # 标准系统: sysroot = musl_sysroot =
+  #   get_label_info("//third_party/musl:musl_libs", "target_out_dir"),
+  #   那个 target 会把头文件/crt/libc 铺进去, 可以直接用。
+  #
+  # small/mini 系统(is_lite_system=true): third_party/musl/BUILD.gn 走的是
+  #   group("sysroot_lite") 分支, 根本不定义 musl_libs(也没定义
+  #   musl_template.gni 里那堆 target)。但 get_label_info 只是算路径, 不校验
+  #   target 是否存在, 于是 sysroot 仍然解析成 out/<prod>/obj/third_party/musl,
+  #   而那个目录里只有 scripts/ 和几个 .stamp, 一个头文件都没有。
+  #   真 sysroot 由 scripts/build_lite:build 用 SYSROOTDIR=$root_out_dir/sysroot
+  #   铺出来(见 build/lite/ohos_var.gni: ohos_current_sysroot = "$root_out_dir/sysroot"),
+  #   里面有 Scrt1.o/crti.o/crtn.o/libc.so/libm.a/usr/include。
+  #   用错目录的表现: clang 报
+  #     ld.lld: error: cannot open Scrt1.o / crti.o / crtn.o
+  #     ld.lld: error: unable to find library -lc
+  #     C compiler test failed.
+  _ffmpeg_sysroot = sysroot
+  if (is_lite_system) {
+    _ffmpeg_sysroot = ohos_current_sysroot
+  }
+
   args = [
+    # 前两项交给 run_shell_cmd.py: 解释器 + 真正的脚本路径
+    "sh",
+    rebase_path(_config_sh, root_build_dir),
     rebase_path("//third_party/ffmpeg", root_build_dir),
     rebase_path("${target_gen_dir}/include/", root_build_dir),
     ffmpeg_selected_platform,
     rebase_path(default_clang_base_path, root_build_dir),
-    rebase_path(sysroot, root_build_dir),
+    rebase_path(_ffmpeg_sysroot, root_build_dir),
     ucc,
     ohos_ffmpeg_enable_demuxers,
     ohos_ffmpeg_enable_parsers,
@@ -1960,9 +2030,17 @@ action("gen_config_header") {
 ohos_shared_library("libohosffmpeg") {
   branch_protector_ret = "pac_ret"
 
-  sanitize = {
-    integer_overflow = true
-    boundary_sanitize = true
+  # sanitize 会让 clang 往 DT_NEEDED 塞 libclang_rt.ubsan_minimal.so,
+  # 标准系统镜像里有这个运行时, lite 镜像没有 -> 上板 dlopen 直接断:
+  #   dlerror()=Error loading shared library libclang_rt.ubsan_minimal.so:
+  #   No such file or directory (needed by /usr/lib/libohosffmpeg.so)
+  #   -> PerformAppInit dlopen FAILED -> launcher 起不来。
+  # lite 下必须关; 且 UBSan 运行时检查开销很大, 对软解纯负资产。
+  if (!is_lite_system) {
+    sanitize = {
+      integer_overflow = true
+      boundary_sanitize = true
+    }
   }
   innerapi_tags = [ "chipsetsdk" ]
   deps = [ ":ffmpeg_dynamic" ]
@@ -1974,9 +2052,11 @@ ohos_shared_library("libohosffmpeg") {
 }
 
 ohos_static_library("libohosffmpeg_static") {
-  sanitize = {
-    integer_overflow = true
-    boundary_sanitize = true
+  if (!is_lite_system) {
+    sanitize = {
+      integer_overflow = true
+      boundary_sanitize = true
+    }
   }
   deps = [ ":ffmpeg_dynamic" ]
   public_configs = [ ":libohosffmpeg_public_config" ]
